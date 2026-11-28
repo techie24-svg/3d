@@ -1,22 +1,31 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useState, useTransition } from "react";
 import { createRequest } from "./actions";
 import { Preview } from "@/components/Preview";
 import { COLORS, type ColorName } from "@/lib/colors";
-import { FONTS, type FontKey } from "@/lib/fonts";
+import { FONTS, FONTS_3D, type FontKey } from "@/lib/fonts";
 import type { Product } from "@/lib/types";
+
+// three.js is large, so it only loads for products that have a 3D preview.
+const BookmarkPreview = dynamic(() => import("@/components/BookmarkPreview").then((m) => m.BookmarkPreview), {
+  ssr: false,
+  loading: () => <div className="aspect-square w-full rounded-[2rem] bg-[#eef0f3]" />,
+});
 
 type ConfiguratorProps = { product: Product; initialText: string };
 
 export function Configurator({ product, initialText }: ConfiguratorProps) {
+  const has3d = product.shape === "bookmark";
+  const fonts = has3d ? FONTS.filter((f) => FONTS_3D.includes(f.key)) : FONTS;
   const [text, setText] = useState(initialText);
   const [font, setFont] = useState<FontKey>("fredoka");
   const [baseColor, setBaseColor] = useState<ColorName>("pink");
   const [textColor, setTextColor] = useState<ColorName>("white");
   const [imageUrl, setImageUrl] = useState<string | undefined>(undefined);
   const [uploading, setUploading] = useState(false);
-  const [view, setView] = useState<"preview" | "photo">(product.cover_url ? "photo" : "preview");
+  const [view, setView] = useState<"3d" | "photo">(has3d && initialText ? "3d" : "photo");
   const [customerName, setCustomerName] = useState("");
   const [phone, setPhone] = useState("");
   const [note, setNote] = useState("");
@@ -24,6 +33,10 @@ export function Configurator({ product, initialText }: ConfiguratorProps) {
   const [pending, startTransition] = useTransition();
 
   const canUseText = product.max_length > 0;
+  // Any change the customer makes switches the left panel to their own 3D preview.
+  const show3d = () => {
+    if (has3d) setView("3d");
+  };
   let stepNumber = 0;
   const nextStep = () => ++stepNumber;
 
@@ -61,7 +74,9 @@ export function Configurator({ product, initialText }: ConfiguratorProps) {
     <div className="mx-auto grid max-w-6xl gap-10 px-5 py-8 pb-28 lg:grid-cols-[1.05fr_1fr] lg:pb-8">
       {/* Preview */}
       <div className="lg:sticky lg:top-40 lg:self-start">
-        {view === "photo" && product.cover_url ? (
+        {has3d && view === "3d" ? (
+          <BookmarkPreview text={text.trim()} font={font} baseColor={baseColor} textColor={textColor} />
+        ) : product.cover_url ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={product.cover_url} alt={product.name} className="aspect-square w-full rounded-[2rem] bg-butter object-contain" />
         ) : (
@@ -74,14 +89,14 @@ export function Configurator({ product, initialText }: ConfiguratorProps) {
             imageUrl={imageUrl}
           />
         )}
-        {product.cover_url && (
+        {has3d && (
           <div className="mt-3 flex justify-center gap-2">
             <button
               type="button"
-              onClick={() => setView("preview")}
-              className={`rounded-full px-4 py-1.5 text-sm font-semibold ${view === "preview" ? "bg-ink text-white" : "bg-ink/5"}`}
+              onClick={() => setView("3d")}
+              className={`rounded-full px-4 py-1.5 text-sm font-semibold ${view === "3d" ? "bg-ink text-white" : "bg-ink/5"}`}
             >
-              Live preview
+              Your 3D preview
             </button>
             <button
               type="button"
@@ -92,11 +107,13 @@ export function Configurator({ product, initialText }: ConfiguratorProps) {
             </button>
           </div>
         )}
-        <p className="mt-3 text-center text-sm text-ink/50">
-          {view === "photo"
-            ? "Product photo. Open Live preview to try your name and colours."
-            : "Live preview. We send a final design for your approval before printing."}
-        </p>
+        {has3d && (
+          <p className="mt-3 text-center text-sm text-ink/50">
+            {view === "3d"
+              ? "3D preview of your design, shown like a print slicer. Drag to rotate. We confirm the final print on WhatsApp."
+              : "Product photo. Type a name to see your own 3D preview."}
+          </p>
+        )}
       </div>
 
       {/* Controls */}
@@ -125,7 +142,10 @@ export function Configurator({ product, initialText }: ConfiguratorProps) {
                 id="text"
                 value={text}
                 maxLength={product.max_length}
-                onChange={(e) => setText(e.target.value)}
+                onChange={(e) => {
+                  setText(e.target.value);
+                  show3d();
+                }}
                 placeholder="e.g. Priya"
                 className="w-full rounded-2xl border-2 border-ink/10 bg-white px-5 py-3.5 text-lg outline-none transition focus:border-saffron"
               />
@@ -137,11 +157,14 @@ export function Configurator({ product, initialText }: ConfiguratorProps) {
 
           <Step number={nextStep()} title="Choose a font">
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {FONTS.map((f) => (
+              {fonts.map((f) => (
                 <button
                   key={f.key}
                   type="button"
-                  onClick={() => setFont(f.key)}
+                  onClick={() => {
+                    setFont(f.key);
+                    show3d();
+                  }}
                   className={`rounded-2xl border-2 px-3 py-3 text-center transition ${
                     font === f.key ? "border-saffron bg-saffron/15" : "border-ink/10 bg-white hover:border-ink/30"
                   }`}
@@ -157,11 +180,23 @@ export function Configurator({ product, initialText }: ConfiguratorProps) {
 
           <Step number={nextStep()} title="Pick your colours">
             <p className="text-sm font-semibold text-ink/70">Base: {colorLabel(baseColor)}</p>
-            <ColorPicker value={baseColor} onChange={setBaseColor} />
+            <ColorPicker
+              value={baseColor}
+              onChange={(c) => {
+                setBaseColor(c);
+                show3d();
+              }}
+            />
             {canUseText && (
               <>
                 <p className="mt-4 text-sm font-semibold text-ink/70">Text: {colorLabel(textColor)}</p>
-                <ColorPicker value={textColor} onChange={setTextColor} />
+                <ColorPicker
+                  value={textColor}
+                  onChange={(c) => {
+                    setTextColor(c);
+                    show3d();
+                  }}
+                />
               </>
             )}
           </Step>

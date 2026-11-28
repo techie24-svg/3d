@@ -11,6 +11,10 @@ export const FONTS = [
 
 export type FontKey = (typeof FONTS)[number]["key"];
 
+// Fonts with a TTF file in public/fonts/3d, used by the 3D preview. The Hindi font is
+// left out because opentype.js cannot join Devanagari letters correctly.
+export const FONTS_3D: ReadonlyArray<FontKey> = ["poppins", "playfair", "pacifico", "bebas", "fredoka", "dancing"];
+
 export const FONT_KEYS = FONTS.map((f) => f.key) as FontKey[];
 
 export function fontVar(key: FontKey): string {
