@@ -14,9 +14,14 @@ create table if not exists products (
   created_at timestamptz not null default now()
 );
 
+alter table products add column if not exists shape text not null default 'keychain';
+alter table products add column if not exists audiences text[] not null default '{}';
+alter table products add column if not exists badge text;
+alter table products add column if not exists cover_url text;
+
 create table if not exists requests (
   id text primary key,
-  product_id integer not null references products(id),
+  product_id integer references products(id),
   customer_name text not null,
   phone text not null,
   note text not null default '',
@@ -25,5 +30,7 @@ create table if not exists requests (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table requests alter column product_id drop not null;
 
 create index if not exists requests_created_idx on requests (created_at desc);

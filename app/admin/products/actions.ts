@@ -3,8 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/admin";
+import { AUDIENCE_KEYS } from "@/lib/catalog";
 import { insertProduct, updateProduct, type ProductInput } from "@/lib/products";
-import type { Zone } from "@/lib/types";
+import { SHAPES, type Shape, type Zone } from "@/lib/types";
 
 function text(formData: FormData, key: string): string {
   return String(formData.get(key) ?? "").trim();
@@ -35,8 +36,12 @@ function parseProduct(formData: FormData): ProductInput {
   if (!/^[a-z0-9-]+$/.test(slug)) throw new Error("Slug can only use lowercase letters, numbers, and dashes");
   if (!name) throw new Error("Name is required");
 
+  const shape = text(formData, "shape");
+  if (!SHAPES.includes(shape as Shape)) throw new Error("Pick a shape from the list");
+
+  const audiences = Array.from(formData.getAll("audiences")).map(String).filter((a) => AUDIENCE_KEYS.includes(a));
+
   const allowsImage = formData.get("allows_image") === "on";
-  const imageUrl = text(formData, "image_url");
 
   return {
     slug,
@@ -45,7 +50,10 @@ function parseProduct(formData: FormData): ProductInput {
     description: text(formData, "description"),
     base_price_inr: Math.max(0, Math.round(number(formData, "base_price_inr"))),
     max_length: Math.max(0, Math.round(number(formData, "max_length"))),
-    image_url: imageUrl || null,
+    shape: shape as Shape,
+    badge: text(formData, "badge") || null,
+    audiences,
+    cover_url: text(formData, "cover_url") || null,
     text_zone: zone(formData, "text"),
     image_zone: allowsImage ? zone(formData, "image") : null,
     allows_image: allowsImage,

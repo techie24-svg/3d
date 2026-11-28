@@ -4,6 +4,8 @@ export const FONTS = [
   { key: "playfair", label: "Classic", cssVar: "--font-playfair" },
   { key: "pacifico", label: "Script", cssVar: "--font-pacifico" },
   { key: "bebas", label: "Bold", cssVar: "--font-bebas" },
+  { key: "fredoka", label: "Playful", cssVar: "--font-fredoka" },
+  { key: "dancing", label: "Handwritten", cssVar: "--font-dancing" },
   { key: "devanagari", label: "Hindi (हिंदी)", cssVar: "--font-devanagari" },
 ] as const;
 

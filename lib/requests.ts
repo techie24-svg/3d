@@ -1,14 +1,12 @@
 import { randomBytes } from "crypto";
 import { db } from "@/lib/db";
-import type { CustomRequest, RequestConfig, Status } from "@/lib/types";
-
-type RequestRow = Omit<CustomRequest, "config"> & { config: RequestConfig };
+import type { CustomRequest, DesignConfig, IdeaConfig, Status } from "@/lib/types";
 
 const SELECT_REQUEST = `
   select r.id, r.product_id, p.name as product_name, r.customer_name,
          r.phone, r.note, r.config, r.status, r.created_at
   from requests r
-  join products p on p.id = r.product_id
+  left join products p on p.id = r.product_id
 `;
 
 export function newRequestId(): string {
@@ -17,11 +15,11 @@ export function newRequestId(): string {
 
 export async function insertRequest(input: {
   id: string;
-  productId: number;
+  productId: number | null;
   customerName: string;
   phone: string;
   note: string;
-  config: RequestConfig;
+  config: DesignConfig | IdeaConfig;
 }): Promise<void> {
   const sql = db();
   await sql`
@@ -33,14 +31,13 @@ export async function insertRequest(input: {
 
 export async function getRequest(id: string): Promise<CustomRequest | null> {
   const sql = db();
-  const rows = (await sql.query(`${SELECT_REQUEST} where r.id = $1 limit 1`, [id])) as RequestRow[];
+  const rows = (await sql.query(`${SELECT_REQUEST} where r.id = $1 limit 1`, [id])) as CustomRequest[];
   return rows[0] ?? null;
 }
 
 export async function listRequests(): Promise<CustomRequest[]> {
   const sql = db();
-  const rows = (await sql.query(`${SELECT_REQUEST} order by r.created_at desc limit 300`)) as RequestRow[];
-  return rows;
+  return (await sql.query(`${SELECT_REQUEST} order by r.created_at desc limit 300`)) as CustomRequest[];
 }
 
 export async function setRequestStatus(id: string, status: Status): Promise<void> {

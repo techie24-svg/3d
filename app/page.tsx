@@ -1,62 +1,329 @@
 import Link from "next/link";
+import { GiftFinder } from "@/components/GiftFinder";
+import { ProductArt } from "@/components/ProductArt";
+import { ProductCard } from "@/components/ProductCard";
+import { artColors, categoryEmoji, pastel, whatsappUrl } from "@/lib/catalog";
 import { listActiveProducts } from "@/lib/products";
 import type { Product } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
-function groupByCategory(products: Product[]): Map<string, Product[]> {
-  const groups = new Map<string, Product[]>();
-  for (const product of products) {
-    const list = groups.get(product.category) ?? [];
-    list.push(product);
-    groups.set(product.category, list);
-  }
-  return groups;
+const STEPS = [
+  { emoji: "🎁", title: "Pick a gift", text: "Choose a keychain, lamp, name plate or anything you like." },
+  { emoji: "✍️", title: "Add your touch", text: "Type a name, choose a font and colours, or upload a photo. See it live." },
+  { emoji: "💬", title: "Approve on WhatsApp", text: "We send a clear preview. You pay only after you approve it." },
+  { emoji: "🚚", title: "We print and ship", text: "Made to order in multi-colour PLA, then sent to your door." },
+];
+
+const BUDGETS = [
+  { label: "Under ₹199", sub: "Little thank-yous", href: "/shop?max=199", className: "bg-blush" },
+  { label: "₹200 – ₹499", sub: "Birthday favourites", href: "/shop?min=200&max=499", className: "bg-butter" },
+  { label: "₹500 & above", sub: "Keepsakes they will treasure", href: "/shop?min=500", className: "bg-lilac" },
+];
+
+const FAQS = [
+  {
+    q: "Do I pay before seeing my design?",
+    a: "No. You send a request, we share a preview on WhatsApp, and you pay only after you approve it.",
+  },
+  {
+    q: "How long does it take?",
+    a: "Every gift is printed to order. We confirm the timeline on WhatsApp when we send your preview, so you know before you pay.",
+  },
+  {
+    q: "What are the gifts made of?",
+    a: "They are 3D printed in multi-colour PLA, a plant-based plastic that gives smooth, bright colours.",
+  },
+  {
+    q: "Which photo works best?",
+    a: "A clear, well-lit photo with the face in the centre. We check every photo before printing and tell you if a better one is needed.",
+  },
+  {
+    q: "Can I order in bulk for a team or event?",
+    a: "Yes. Send us the idea and the quantity and we will share a plan and price on WhatsApp.",
+  },
+];
+
+function groupCategories(products: Product[]): string[] {
+  return [...new Set(products.map((p) => p.category))];
 }
 
 export default async function HomePage() {
   const products = await listActiveProducts();
-  const groups = groupByCategory(products);
+  const categories = groupCategories(products);
+  const hero = products.slice(0, 3);
+  const popular = products.slice(0, 8);
+  const bulk = whatsappUrl("Hi CustomPrint, I want to order gifts in bulk.");
 
   return (
     <div>
-      <section className="mx-auto max-w-6xl px-5 pb-10 pt-16 text-center">
-        <p className="text-sm font-semibold uppercase tracking-widest text-[#b5542d]">Personalised 3D prints</p>
-        <h1 className="mx-auto mt-4 max-w-3xl text-4xl font-bold leading-tight sm:text-5xl">
-          Make it theirs. Pick the font, the colors, and the name.
-        </h1>
-        <p className="mx-auto mt-5 max-w-xl text-lg text-black/65">
-          Design a gift in a few taps and see how it will look before you order.
-        </p>
+      {/* Hero */}
+      <section className="bg-cream">
+        <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-12 lg:grid-cols-2 lg:py-20">
+          <div>
+            <span className="inline-block rounded-full bg-white px-4 py-1.5 text-sm font-semibold text-rose shadow-sm">
+              Made to order in India
+            </span>
+            <h1 className="mt-5 font-display text-5xl font-semibold leading-[1.05] sm:text-6xl">
+              Gifts they will <span className="text-rose">never find</span> on a shelf.
+            </h1>
+            <p className="mt-5 max-w-lg text-lg text-ink/65">
+              Add a name or a photo, pick your colours, and see your 3D printed gift before you pay. Keychains,
+              lamps, name plates and more.
+            </p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Link
+                href="/shop"
+                className="rounded-full bg-saffron px-7 py-3.5 font-semibold text-ink shadow-lg shadow-saffron/30 transition hover:bg-saffron-dark"
+              >
+                Shop gifts
+              </Link>
+              <Link
+                href="/idea"
+                className="rounded-full border-2 border-ink px-7 py-3.5 font-semibold transition hover:bg-ink hover:text-white"
+              >
+                Write your idea
+              </Link>
+            </div>
+            <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium text-ink/70">
+              <li>✓ Free design preview</li>
+              <li>✓ Pay after you approve</li>
+              <li>✓ Chat on WhatsApp</li>
+            </ul>
+          </div>
+
+          <div className="grid grid-cols-2 grid-rows-2 gap-4">
+            {hero.map((p, i) => {
+              const colors = artColors(i + 1);
+              return (
+                <Link
+                  key={p.id}
+                  href={`/products/${p.slug}`}
+                  className={`group relative overflow-hidden rounded-[2rem] p-5 ${pastel(i)} ${
+                    i === 0 ? "row-span-2" : ""
+                  }`}
+                >
+                  {p.badge && (
+                    <span className="absolute left-4 top-4 rounded-full bg-rose px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-white">
+                      {p.badge}
+                    </span>
+                  )}
+                  <div className="flex h-full flex-col">
+                    <div className={`flex-1 transition duration-300 group-hover:scale-105 ${i === 0 ? "px-2 pt-8" : ""}`}>
+                      <ProductArt
+                        shape={p.shape}
+                        text={p.max_length > 0 ? "Priya" : ""}
+                        font="fredoka"
+                        baseColor={colors.base}
+                        textColor={colors.text}
+                        textZone={p.text_zone}
+                        imageZone={p.image_zone}
+                      />
+                    </div>
+                    <div className="mt-2 rounded-2xl bg-white/90 px-3 py-2 text-sm shadow-sm">
+                      <p className="font-semibold leading-tight">{p.name}</p>
+                      <p className="text-ink/60">₹{p.base_price_inr}</p>
+                    </div>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-5 pb-20">
-        {products.length === 0 && (
-          <p className="text-center text-black/60">No gifts are available yet. Check back soon.</p>
-        )}
-
-        {[...groups.entries()].map(([category, items]) => (
-          <div key={category} className="mb-12">
-            <h2 className="mb-5 text-2xl font-bold">{category}</h2>
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {items.map((product) => (
-                <Link
-                  key={product.id}
-                  href={`/products/${product.slug}`}
-                  className="group rounded-3xl bg-white p-6 shadow-sm ring-1 ring-black/5 transition hover:-translate-y-0.5 hover:shadow-md"
-                >
-                  <div className="flex aspect-[4/3] items-center justify-center rounded-2xl bg-[#f3ece4] text-6xl">
-                    {product.allows_image ? "🖼️" : "🔤"}
-                  </div>
-                  <h3 className="mt-5 text-lg font-semibold group-hover:text-[#b5542d]">{product.name}</h3>
-                  <p className="mt-1 text-sm text-black/60">{product.description}</p>
-                  <p className="mt-3 font-semibold">From ₹{product.base_price_inr}</p>
+      {/* Category circles */}
+      {categories.length > 0 && (
+        <section className="mx-auto max-w-6xl px-5 pt-10">
+          <ul className="no-scrollbar flex gap-6 overflow-x-auto pb-2 sm:justify-center">
+            {categories.map((c, i) => (
+              <li key={c} className="shrink-0">
+                <Link href={`/shop?category=${encodeURIComponent(c)}`} className="group flex w-24 flex-col items-center gap-2 text-center">
+                  <span className={`grid h-20 w-20 place-items-center rounded-full text-3xl shadow-sm transition group-hover:-translate-y-1 group-hover:shadow-md ${pastel(i)}`}>
+                    {categoryEmoji(c)}
+                  </span>
+                  <span className="text-sm font-semibold leading-tight">{c}</span>
                 </Link>
-              ))}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* Three ways */}
+      <section className="mx-auto max-w-6xl px-5 pt-14">
+        <div className="grid gap-4 md:grid-cols-3">
+          <WayCard
+            href="/shop"
+            emoji="🎨"
+            title="Personalise a gift"
+            text="Pick a ready design, add a name or photo and see it live."
+            className="bg-butter"
+          />
+          <WayCard
+            href="/idea"
+            emoji="💡"
+            title="Write your idea"
+            text="Have something special in mind? Tell us and we will make it."
+            className="bg-blush"
+          />
+          <WayCard
+            href={bulk ?? "/idea"}
+            emoji="🏢"
+            title="Bulk and corporate"
+            text="Names or logos on gifts for teams, clients and events."
+            className="bg-lilac"
+            external={Boolean(bulk)}
+          />
+        </div>
+      </section>
+
+      {/* Gift finder */}
+      <section className="mx-auto max-w-6xl px-5 pt-16">
+        <GiftFinder products={products} />
+      </section>
+
+      {/* Popular */}
+      <section className="mx-auto max-w-6xl px-5 pt-16">
+        <div className="flex items-end justify-between gap-3">
+          <div>
+            <h2 className="font-display text-3xl font-semibold sm:text-4xl">Popular right now</h2>
+            <p className="mt-2 text-ink/60">Tap any gift to add your name, colours and photo.</p>
+          </div>
+          <Link href="/shop" className="text-sm font-semibold text-rose underline-offset-4 hover:underline">
+            View all →
+          </Link>
+        </div>
+        {popular.length === 0 ? (
+          <p className="mt-6 text-ink/60">Gifts are coming soon.</p>
+        ) : (
+          <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+            {popular.map((p, i) => (
+              <ProductCard key={p.id} product={p} index={i} />
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Budget */}
+      <section className="mx-auto max-w-6xl px-5 pt-16">
+        <h2 className="font-display text-3xl font-semibold sm:text-4xl">Gifts for every budget</h2>
+        <div className="mt-6 grid gap-4 sm:grid-cols-3">
+          {BUDGETS.map((b) => (
+            <Link
+              key={b.label}
+              href={b.href}
+              className={`rounded-3xl p-7 transition hover:-translate-y-1 hover:shadow-lg ${b.className}`}
+            >
+              <p className="font-display text-2xl font-semibold">{b.label}</p>
+              <p className="mt-1 text-ink/65">{b.sub}</p>
+              <p className="mt-6 text-sm font-semibold">Shop now →</p>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* How it works */}
+      <section id="how" className="mx-auto max-w-6xl scroll-mt-32 px-5 pt-16">
+        <h2 className="text-center font-display text-3xl font-semibold sm:text-4xl">How it works</h2>
+        <p className="mx-auto mt-2 max-w-lg text-center text-ink/60">From your phone to their hands in four easy steps.</p>
+        <ol className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {STEPS.map((s, i) => (
+            <li key={s.title} className="rounded-3xl bg-cream p-6">
+              <div className="flex items-center gap-3">
+                <span className="grid h-12 w-12 place-items-center rounded-2xl bg-white text-2xl shadow-sm">{s.emoji}</span>
+                <span className="font-display text-3xl font-semibold text-saffron">{i + 1}</span>
+              </div>
+              <h3 className="mt-4 text-lg font-semibold">{s.title}</h3>
+              <p className="mt-1 text-sm text-ink/65">{s.text}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      {/* Corporate */}
+      <section className="mx-auto max-w-6xl px-5 pt-16">
+        <div className="overflow-hidden rounded-[2rem] bg-ink px-7 py-12 text-white sm:px-12">
+          <div className="grid items-center gap-8 md:grid-cols-[1.4fr_1fr]">
+            <div>
+              <p className="text-sm font-semibold uppercase tracking-widest text-saffron">Corporate and bulk gifting</p>
+              <h2 className="mt-3 font-display text-3xl font-semibold sm:text-4xl">
+                Gifts with every person&apos;s name on them.
+              </h2>
+              <p className="mt-3 max-w-lg text-white/70">
+                Employee gifts, client hampers, awards and return gifts. Tell us the idea and the quantity.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-3 md:justify-end">
+              <Link href="/idea" className="rounded-full bg-saffron px-6 py-3 font-semibold text-ink transition hover:bg-saffron-dark">
+                Tell us your idea
+              </Link>
+              {bulk && (
+                <a
+                  href={bulk}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-full border border-white/30 px-6 py-3 font-semibold transition hover:bg-white/10"
+                >
+                  WhatsApp us
+                </a>
+              )}
             </div>
           </div>
-        ))}
+        </div>
+      </section>
+
+      {/* FAQ */}
+      <section id="faq" className="mx-auto max-w-3xl scroll-mt-32 px-5 pt-16">
+        <h2 className="text-center font-display text-3xl font-semibold sm:text-4xl">Questions, answered</h2>
+        <div className="mt-8 space-y-3">
+          {FAQS.map((f) => (
+            <details key={f.q} className="group rounded-2xl bg-cream p-5">
+              <summary className="flex cursor-pointer items-center justify-between gap-4 font-semibold">
+                {f.q}
+                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-white text-lg transition group-open:rotate-45">+</span>
+              </summary>
+              <p className="mt-3 text-ink/70">{f.a}</p>
+            </details>
+          ))}
+        </div>
       </section>
     </div>
+  );
+}
+
+function WayCard({
+  href,
+  emoji,
+  title,
+  text,
+  className,
+  external = false,
+}: {
+  href: string;
+  emoji: string;
+  title: string;
+  text: string;
+  className: string;
+  external?: boolean;
+}) {
+  const content = (
+    <>
+      <span className="text-4xl">{emoji}</span>
+      <h3 className="mt-4 font-display text-2xl font-semibold">{title}</h3>
+      <p className="mt-1 text-ink/65">{text}</p>
+      <p className="mt-5 text-sm font-semibold">Get started →</p>
+    </>
+  );
+  const classes = `block rounded-3xl p-7 transition hover:-translate-y-1 hover:shadow-lg ${className}`;
+
+  return external ? (
+    <a href={href} target="_blank" rel="noopener noreferrer" className={classes}>
+      {content}
+    </a>
+  ) : (
+    <Link href={href} className={classes}>
+      {content}
+    </Link>
   );
 }

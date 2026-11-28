@@ -1,18 +1,25 @@
 import type { Metadata } from "next";
 import {
   Bebas_Neue,
+  Dancing_Script,
+  Fredoka,
   Noto_Sans_Devanagari,
   Pacifico,
   Playfair_Display,
   Poppins,
 } from "next/font/google";
-import Link from "next/link";
+import { AnnouncementBar } from "@/components/AnnouncementBar";
+import { SiteFooter } from "@/components/SiteFooter";
+import { SiteHeader } from "@/components/SiteHeader";
+import { WhatsAppFab } from "@/components/WhatsAppFab";
 import "./globals.css";
 
-const poppins = Poppins({ subsets: ["latin"], weight: ["400", "600", "700"], variable: "--font-poppins" });
+const poppins = Poppins({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-poppins" });
 const playfair = Playfair_Display({ subsets: ["latin"], weight: ["400", "700"], variable: "--font-playfair" });
 const pacifico = Pacifico({ subsets: ["latin"], weight: "400", variable: "--font-pacifico" });
 const bebas = Bebas_Neue({ subsets: ["latin"], weight: "400", variable: "--font-bebas" });
+const fredoka = Fredoka({ subsets: ["latin"], variable: "--font-fredoka" });
+const dancing = Dancing_Script({ subsets: ["latin"], variable: "--font-dancing" });
 const devanagari = Noto_Sans_Devanagari({
   subsets: ["devanagari", "latin"],
   weight: ["400", "700"],
@@ -20,29 +27,32 @@ const devanagari = Noto_Sans_Devanagari({
 });
 
 export const metadata: Metadata = {
-  title: "CustomPrint | Personalised 3D printed gifts",
-  description: "Design your own 3D printed gift: pick a font, colors, and your text or photo.",
+  title: "CustomPrint | Personalised 3D printed gifts made in India",
+  description:
+    "Design your own 3D printed gift. Add a name or photo, pick colours and fonts, and see a preview before you pay.",
 };
+
+const fontVariables = [
+  poppins,
+  playfair,
+  pacifico,
+  bebas,
+  fredoka,
+  dancing,
+  devanagari,
+]
+  .map((f) => f.variable)
+  .join(" ");
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html
-      lang="en"
-      className={`${poppins.variable} ${playfair.variable} ${pacifico.variable} ${bebas.variable} ${devanagari.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col">
-        <header className="border-b border-black/5 bg-white/70 backdrop-blur">
-          <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
-            <Link href="/" className="text-xl font-bold tracking-tight">
-              CustomPrint
-            </Link>
-            <span className="text-sm text-black/60">Made in India</span>
-          </div>
-        </header>
+    <html lang="en" className={`${fontVariables} antialiased`}>
+      <body className="flex min-h-screen flex-col font-sans">
+        <AnnouncementBar />
+        <SiteHeader />
         <main className="flex-1">{children}</main>
-        <footer className="border-t border-black/5 py-8 text-center text-sm text-black/50">
-          Made to order, 3D printed in India.
-        </footer>
+        <SiteFooter />
+        <WhatsAppFab />
       </body>
     </html>
   );

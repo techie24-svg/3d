@@ -1,6 +1,6 @@
 import { COLOR_NAMES, type ColorName } from "@/lib/colors";
 import { FONT_KEYS, type FontKey } from "@/lib/fonts";
-import type { Product, RequestConfig } from "@/lib/types";
+import type { DesignConfig, Product } from "@/lib/types";
 
 export function isValidPhone(phone: string): boolean {
   return /^[6-9]\d{9}$/.test(phone);
@@ -26,7 +26,7 @@ export type ConfigInput = {
 export function validateConfig(
   product: Product,
   input: ConfigInput,
-): { ok: true; config: RequestConfig } | { ok: false; error: string } {
+): { ok: true; config: DesignConfig } | { ok: false; error: string } {
   const text = input.text.trim();
   if (text.length > product.max_length) {
     return { ok: false, error: `Text can be at most ${product.max_length} characters.` };
