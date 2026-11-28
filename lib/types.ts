@@ -3,7 +3,7 @@ import type { FontKey } from "./fonts";
 
 export type Zone = { x: number; y: number; w: number; h: number };
 
-export const SHAPES = ["keychain", "heart", "round", "plate", "frame"] as const;
+export const SHAPES = ["keychain", "heart", "round", "plate", "frame", "bookmark"] as const;
 export type Shape = (typeof SHAPES)[number];
 
 export type Product = {

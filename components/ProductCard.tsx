@@ -21,15 +21,15 @@ export function ProductCard({ product, index, name }: ProductCardProps) {
       href={href}
       className="group flex flex-col overflow-hidden rounded-3xl bg-white ring-1 ring-ink/5 transition hover:-translate-y-1 hover:shadow-xl hover:shadow-ink/10"
     >
-      <div className={`relative aspect-square p-[9%] ${pastel(index)}`}>
+      <div className={`relative ${product.cover_url ? "aspect-[4/3]" : "aspect-square p-[9%]"} ${pastel(index)}`}>
         {product.badge && (
-          <span className="absolute left-3 top-3 rounded-full bg-ink px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-white">
+          <span className="absolute left-3 top-3 z-10 rounded-full bg-ink px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-white">
             {product.badge}
           </span>
         )}
         {product.cover_url ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={product.cover_url} alt={product.name} className="h-full w-full rounded-2xl object-cover" />
+          <img src={product.cover_url} alt={product.name} className="h-full w-full object-contain" />
         ) : (
           <div className="h-full w-full transition duration-300 group-hover:scale-105">
             <ProductArt

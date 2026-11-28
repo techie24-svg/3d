@@ -67,6 +67,15 @@ function shapeDef(shape: Shape): ShapeDef {
           </>
         ),
       };
+    case "bookmark":
+      return {
+        body: (
+          <>
+            <rect x="6" y="14" width="88" height="34" rx="8" />
+            <rect x="42" y="44" width="16" height="46" rx="4" />
+          </>
+        ),
+      };
     default: {
       const unreachable: never = shape;
       throw new Error(`Unknown shape: ${String(unreachable)}`);

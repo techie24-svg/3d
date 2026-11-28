@@ -16,7 +16,7 @@ export function Configurator({ product, initialText }: ConfiguratorProps) {
   const [textColor, setTextColor] = useState<ColorName>("white");
   const [imageUrl, setImageUrl] = useState<string | undefined>(undefined);
   const [uploading, setUploading] = useState(false);
-  const [view, setView] = useState<"preview" | "photo">("preview");
+  const [view, setView] = useState<"preview" | "photo">(product.cover_url ? "photo" : "preview");
   const [customerName, setCustomerName] = useState("");
   const [phone, setPhone] = useState("");
   const [note, setNote] = useState("");
@@ -63,7 +63,7 @@ export function Configurator({ product, initialText }: ConfiguratorProps) {
       <div className="lg:sticky lg:top-40 lg:self-start">
         {view === "photo" && product.cover_url ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={product.cover_url} alt={product.name} className="aspect-square w-full rounded-[2rem] object-cover" />
+          <img src={product.cover_url} alt={product.name} className="aspect-square w-full rounded-[2rem] bg-butter object-contain" />
         ) : (
           <Preview
             product={product}
@@ -93,7 +93,9 @@ export function Configurator({ product, initialText }: ConfiguratorProps) {
           </div>
         )}
         <p className="mt-3 text-center text-sm text-ink/50">
-          Live preview. We send a final design for your approval before printing.
+          {view === "photo"
+            ? "Product photo. Open Live preview to try your name and colours."
+            : "Live preview. We send a final design for your approval before printing."}
         </p>
       </div>
 

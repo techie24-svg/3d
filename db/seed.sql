@@ -68,7 +68,12 @@ values
   ('custom-cookie-cutter', 'Custom Cookie Cutter', 'Kitchen & Fun',
    'Bake cookies with your own words.', 249, 8, 'heart', null,
    '{kid,mom,sister,friend}',
-   '{"x":26,"y":32,"w":48,"h":26}', false, null, true)
+   '{"x":26,"y":32,"w":48,"h":26}', false, null, true),
+  -- MakerWorld: Ultimate Personalized Name Bookmark - Customizable (membership licence)
+  ('name-bookmark', 'Name Bookmark', 'Desk & Decor',
+   'A sturdy two-colour bookmark with your name on top.', 129, 12, 'bookmark', 'New',
+   '{kid,friend,mom,dad,sister,brother,wife,husband}',
+   '{"x":12,"y":20,"w":76,"h":22}', false, null, true)
 on conflict (slug) do update set
   name = excluded.name,
   category = excluded.category,
@@ -81,4 +86,12 @@ on conflict (slug) do update set
   text_zone = excluded.text_zone,
   allows_image = excluded.allows_image,
   image_zone = excluded.image_zone,
-  active = excluded.active
+  active = excluded.active;
+
+-- Product photos live in public/products. Only fills empty cover_url, so photos set in the admin are kept.
+update products
+set cover_url = '/products/' || slug || '.jpg'
+where cover_url is null
+  and slug in ('personalised-name-keychain', 'heart-couple-keychain', 'round-name-tag', 'desk-name-plate',
+               'family-door-nameplate', 'name-fridge-magnet', 'kids-name-night-lamp', 'milestone-award-plate',
+               'custom-cookie-cutter', 'name-bookmark')
