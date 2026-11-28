@@ -9,11 +9,10 @@ const FONT_SIZE = 14;
 const BASE_THICKNESS = 1.6;
 const TEXT_HEIGHT = 1.0;
 const OUTLINE_WIDTH = 2.5;
-const STEM_WIDTH = 7;
-const STEM_LENGTH = 70;
-const PRONG_WIDTH = 2.2;
-const PRONG_GAP = 1.6;
-const PRONG_LENGTH = 62;
+// The tail is two open prongs with a slot between them, like a fork. Nothing joins them at the bottom.
+const PRONG_WIDTH = 4;
+const SLOT_WIDTH = 5;
+const PRONG_LENGTH = 66;
 const CLIPPER_SCALE = 1000;
 const CURVE_DIVISIONS = 8;
 
@@ -108,8 +107,7 @@ export function buildBookmark(font: Font, text: string, baseColor: ColorName, te
   head.geometry.computeBoundingBox();
   const headBottom = head.geometry.boundingBox?.min.y ?? 0;
   const stemTop = headBottom + 1; // overlaps the plate so there is no gap
-  const prongX = STEM_WIDTH / 2 + PRONG_GAP + PRONG_WIDTH / 2;
-  group.add(bar(STEM_WIDTH, STEM_LENGTH, stemTop, 0, baseMat));
+  const prongX = SLOT_WIDTH / 2 + PRONG_WIDTH / 2;
   group.add(bar(PRONG_WIDTH, PRONG_LENGTH, stemTop, -prongX, baseMat));
   group.add(bar(PRONG_WIDTH, PRONG_LENGTH, stemTop, prongX, baseMat));
 
