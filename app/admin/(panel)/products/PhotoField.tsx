@@ -4,16 +4,19 @@ import { useState } from "react";
 import type { LibraryPhoto } from "@/lib/photos";
 
 type PhotoFieldProps = {
-  name: string;
-  defaultValue: string;
+  value: string;
+  onChange: (url: string) => void;
   library: LibraryPhoto[];
 };
 
-export function PhotoField({ name, defaultValue, library }: PhotoFieldProps) {
-  const [value, setValue] = useState(defaultValue);
+export function PhotoField({ value, onChange, library }: PhotoFieldProps) {
   const [showLibrary, setShowLibrary] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Photos uploaded during this visit, so they can be picked again without reloading the page.
+  const [uploaded, setUploaded] = useState<LibraryPhoto[]>([]);
+
+  const photos = [...uploaded, ...library.filter((p) => !uploaded.some((u) => u.url === p.url))];
 
   async function upload(file: File) {
     setError(null);
@@ -21,20 +24,25 @@ export function PhotoField({ name, defaultValue, library }: PhotoFieldProps) {
     const form = new FormData();
     form.append("file", file);
     form.append("kind", "product");
-    const res = await fetch("/api/upload", { method: "POST", body: form });
-    const data = (await res.json()) as { url?: string; error?: string };
-    setUploading(false);
-    if (!res.ok || !data.url) {
-      setError(data.error ?? "Upload failed. Try again.");
-      return;
+    try {
+      const res = await fetch("/api/upload", { method: "POST", body: form });
+      const data = (await res.json()) as { url?: string; error?: string };
+      if (!res.ok || !data.url) {
+        setError(data.error ?? "Upload failed. Try again.");
+        return;
+      }
+      setUploaded((current) => [{ url: data.url as string, pathname: "" }, ...current]);
+      onChange(data.url);
+    } catch {
+      setError("Upload failed. Check your connection and try again.");
+    } finally {
+      setUploading(false);
     }
-    setValue(data.url);
   }
 
   return (
     <div className="sm:col-span-2">
       <span className="block text-sm font-semibold">Product photo (replaces the drawn art on cards)</span>
-      <input type="hidden" name={name} value={value} />
 
       <div className="mt-2 flex flex-wrap items-start gap-4">
         <div className="flex h-28 w-28 items-center justify-center overflow-hidden rounded-2xl bg-ink/5 ring-1 ring-ink/10">
@@ -65,10 +73,10 @@ export function PhotoField({ name, defaultValue, library }: PhotoFieldProps) {
             onClick={() => setShowLibrary((open) => !open)}
             className="rounded-full bg-ink/5 px-4 py-2 font-semibold"
           >
-            {showLibrary ? "Hide library" : `Pick from library (${library.length})`}
+            {showLibrary ? "Hide library" : `Pick from library (${photos.length})`}
           </button>
           {value && (
-            <button type="button" onClick={() => setValue("")} className="text-left text-ink/60 underline">
+            <button type="button" onClick={() => onChange("")} className="text-left text-ink/60 underline">
               Remove photo
             </button>
           )}
@@ -78,13 +86,13 @@ export function PhotoField({ name, defaultValue, library }: PhotoFieldProps) {
 
       {showLibrary && (
         <div className="mt-4 grid grid-cols-4 gap-3 rounded-2xl bg-ink/[0.03] p-3 sm:grid-cols-6">
-          {library.length === 0 && <p className="col-span-full text-sm text-ink/60">No uploaded photos yet.</p>}
-          {library.map((photo) => (
+          {photos.length === 0 && <p className="col-span-full text-sm text-ink/60">No uploaded photos yet.</p>}
+          {photos.map((photo) => (
             <button
               key={photo.url}
               type="button"
               onClick={() => {
-                setValue(photo.url);
+                onChange(photo.url);
                 setShowLibrary(false);
               }}
               className={`aspect-square overflow-hidden rounded-xl bg-white ring-2 ${

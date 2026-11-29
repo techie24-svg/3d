@@ -43,9 +43,3 @@ export function categoryEmoji(category: string): string {
   if (name.includes("kitchen") || name.includes("cookie")) return "🍪";
   return "🎁";
 }
-
-export function whatsappUrl(message: string): string | null {
-  const number = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER;
-  if (!number) return null;
-  return `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
-}

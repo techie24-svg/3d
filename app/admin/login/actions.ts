@@ -2,24 +2,17 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { ADMIN_COOKIE, adminToken, safeEqual } from "@/lib/admin";
+import { ADMIN_COOKIE, ADMIN_COOKIE_OPTIONS, adminToken, verifyPassword } from "@/lib/admin";
 
 export async function login(formData: FormData) {
   const password = String(formData.get("password") ?? "");
-  const expected = process.env.ADMIN_PASSWORD ?? "";
 
-  if (!expected || !safeEqual(password, expected)) {
+  if (!process.env.ADMIN_PASSWORD || !(await verifyPassword(password))) {
     redirect("/admin/login?error=1");
   }
 
   const jar = await cookies();
-  jar.set(ADMIN_COOKIE, adminToken(), {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/admin",
-    maxAge: 60 * 60 * 24 * 7,
-  });
+  jar.set(ADMIN_COOKIE, await adminToken(), ADMIN_COOKIE_OPTIONS);
   redirect("/admin");
 }
 

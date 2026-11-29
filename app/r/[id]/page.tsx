@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Preview } from "@/components/Preview";
-import { whatsappUrl } from "@/lib/catalog";
 import { getProductById } from "@/lib/products";
 import { getRequest } from "@/lib/requests";
+import { getWhatsappUrl } from "@/lib/settings";
 import { STATUSES, STATUS_LABELS, isIdea } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +18,7 @@ export default async function TrackRequestPage({ params }: { params: Promise<{ i
   const config = request.config;
   const product = request.product_id !== null ? await getProductById(request.product_id) : null;
   const title = request.product_name ?? "Custom idea";
-  const whatsapp = whatsappUrl(`Hi CustomPrint, I sent request ${request.id} (${title}).`);
+  const whatsapp = await getWhatsappUrl(`Hi CustomPrint, I sent request ${request.id} (${title}).`);
   const currentIndex = FLOW.indexOf(request.status === "cancelled" ? "new" : request.status);
 
   return (

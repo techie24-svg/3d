@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ProductCard } from "@/components/ProductCard";
+import { listCategories, shopperCategories } from "@/lib/categories";
 import { listActiveProducts } from "@/lib/products";
 
 export const dynamic = "force-dynamic";
@@ -14,12 +15,12 @@ function toNumber(value: string | undefined): number | undefined {
 
 export default async function ShopPage({ searchParams }: { searchParams: Promise<ShopSearchParams> }) {
   const params = await searchParams;
-  const all = await listActiveProducts();
+  const [all, categoryRows] = await Promise.all([listActiveProducts(), listCategories()]);
 
   const q = params.q?.trim().toLowerCase() ?? "";
   const min = toNumber(params.min);
   const max = toNumber(params.max);
-  const categories = [...new Set(all.map((p) => p.category))];
+  const categories = shopperCategories(categoryRows, all).map((c) => c.name);
 
   const products = all.filter((p) => {
     if (params.category && p.category !== params.category) return false;
@@ -30,6 +31,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
   });
 
   const title = params.category ?? (q ? `Results for “${params.q}”` : "All gifts");
+  const tagline = params.category ? categoryRows.find((c) => c.name === params.category)?.tagline : "";
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-10">
@@ -40,6 +42,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
         / <span className="text-ink">Shop</span>
       </nav>
       <h1 className="mt-3 font-display text-4xl font-semibold">{title}</h1>
+      {tagline && <p className="mt-2 text-ink/60">{tagline}</p>}
 
       <div className="no-scrollbar mt-6 flex gap-2 overflow-x-auto pb-2">
         <Chip href="/shop" active={!params.category && !q && min === undefined && max === undefined}>

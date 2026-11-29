@@ -1,8 +1,16 @@
 import Link from "next/link";
-import { whatsappUrl } from "@/lib/catalog";
+import { listShopCategories } from "@/lib/categories";
+import { getStorefront, whatsappNumber } from "@/lib/settings";
 
-export function SiteFooter() {
-  const whatsapp = whatsappUrl("Hi CustomPrint, I have a question.");
+const FOOTER_CATEGORY_LIMIT = 4;
+
+export async function SiteFooter() {
+  const [storefront, categories] = await Promise.all([getStorefront(), listShopCategories()]);
+  const number = whatsappNumber(storefront);
+  const whatsapp = number
+    ? `https://wa.me/${number}?text=${encodeURIComponent("Hi CustomPrint, I have a question.")}`
+    : null;
+  const { email, instagram, hours } = storefront.contact;
 
   return (
     <footer className="mt-20 bg-ink text-white">
@@ -22,9 +30,10 @@ export function SiteFooter() {
           title="Shop"
           links={[
             { href: "/shop", label: "All gifts" },
-            { href: "/shop?category=Keychains", label: "Keychains" },
-            { href: "/shop?category=Lamps+%26+Frames", label: "Lamps & Frames" },
-            { href: "/shop?category=Desk+%26+Decor", label: "Desk & Decor" },
+            ...categories.slice(0, FOOTER_CATEGORY_LIMIT).map((c) => ({
+              href: `/shop?category=${encodeURIComponent(c.name)}`,
+              label: c.name,
+            })),
           ]}
         />
         <FooterColumn
@@ -49,6 +58,17 @@ export function SiteFooter() {
               Chat on WhatsApp
             </a>
           )}
+          <ul className="mt-4 space-y-1.5 text-sm text-white/70">
+            {email && (
+              <li>
+                <a href={`mailto:${email}`} className="transition hover:text-white">
+                  {email}
+                </a>
+              </li>
+            )}
+            {instagram && <li>{instagram}</li>}
+            {hours && <li>{hours}</li>}
+          </ul>
         </div>
       </div>
       <div className="border-t border-white/10 py-5 text-center text-xs text-white/50">

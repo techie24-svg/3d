@@ -9,6 +9,7 @@ import {
   Poppins,
 } from "next/font/google";
 import { AnnouncementBar } from "@/components/AnnouncementBar";
+import { SiteChrome } from "@/components/SiteChrome";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { WhatsAppFab } from "@/components/WhatsAppFab";
@@ -48,11 +49,22 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en" className={`${fontVariables} antialiased`}>
       <body className="flex min-h-screen flex-col font-sans">
-        <AnnouncementBar />
-        <SiteHeader />
-        <main className="flex-1">{children}</main>
-        <SiteFooter />
-        <WhatsAppFab />
+        <SiteChrome
+          top={
+            <>
+              <AnnouncementBar />
+              <SiteHeader />
+            </>
+          }
+          bottom={
+            <>
+              <SiteFooter />
+              <WhatsAppFab />
+            </>
+          }
+        >
+          {children}
+        </SiteChrome>
       </body>
     </html>
   );

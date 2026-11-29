@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AdminNav } from "@/components/AdminNav";
 import { Preview } from "@/components/Preview";
 import { requireAdmin } from "@/lib/admin";
 import { getProductById } from "@/lib/products";
@@ -25,8 +24,7 @@ export default async function AdminRequestPage({ params }: { params: Promise<{ i
   );
 
   return (
-    <div className="mx-auto max-w-5xl px-5 py-10">
-      <AdminNav />
+    <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
       <Link href="/admin" className="text-sm text-ink/50 underline">
         Back to requests
       </Link>

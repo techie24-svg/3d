@@ -37,6 +37,18 @@ export async function listAllProducts(): Promise<Product[]> {
   return rows as Product[];
 }
 
+export async function countProducts(): Promise<number> {
+  const sql = db();
+  const rows = await sql`select count(*)::int as n from products`;
+  return Number(rows[0]?.n ?? 0);
+}
+
+export async function productNamesUsingPhoto(url: string): Promise<string[]> {
+  const sql = db();
+  const rows = await sql`select name from products where cover_url = ${url}`;
+  return rows.map((r) => String(r.name));
+}
+
 export async function countRequestsFor(id: number): Promise<number> {
   const sql = db();
   const rows = await sql`select count(*)::int as n from requests where product_id = ${id}`;
@@ -74,19 +86,22 @@ export async function getProductById(id: number): Promise<Product | null> {
   return (rows[0] as Product | undefined) ?? null;
 }
 
-export async function insertProduct(input: ProductInput): Promise<void> {
+export async function insertProduct(input: ProductInput): Promise<number> {
   const sql = db();
-  await sql`
+  const rows = await sql`
     insert into products (slug, name, category, description, base_price_inr, max_length,
                           shape, badge, audiences, cover_url,
-                          text_zone, image_zone, allows_image, active)
+                          text_zone, image_zone, allows_image, active, sort_order)
     values (${input.slug}, ${input.name}, ${input.category}, ${input.description},
             ${input.base_price_inr}, ${input.max_length},
             ${input.shape}, ${input.badge}, ${textArrayLiteral(input.audiences)}::text[], ${input.cover_url},
             ${JSON.stringify(input.text_zone)}::jsonb,
             ${input.image_zone ? JSON.stringify(input.image_zone) : null}::jsonb,
-            ${input.allows_image}, ${input.active})
+            ${input.allows_image}, ${input.active},
+            (select coalesce(max(sort_order), 0) + 1 from products))
+    returning id
   `;
+  return Number(rows[0].id);
 }
 
 export async function updateProduct(id: number, input: ProductInput): Promise<void> {

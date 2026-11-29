@@ -75,13 +75,20 @@ async function slugTakenByOther(input: ProductInput, id?: number): Promise<boole
   return Boolean(existing && existing.id !== id);
 }
 
+// The product list lives in the products layout, so refresh the layout and the public pages that show products.
+function refreshProductPages() {
+  revalidatePath("/admin/products", "layout");
+  revalidatePath("/");
+  revalidatePath("/shop");
+}
+
 export async function createProductAction(formData: FormData) {
   await requireAdmin();
   const input = parseProduct(formData);
   if (await slugTakenByOther(input)) redirect("/admin/products/new?error=slug-taken");
-  await insertProduct(input);
-  revalidatePath("/");
-  redirect("/admin/products");
+  const id = await insertProduct(input);
+  refreshProductPages();
+  redirect(`/admin/products/${id}?saved=1`);
 }
 
 export async function updateProductAction(id: number, formData: FormData) {
@@ -89,9 +96,8 @@ export async function updateProductAction(id: number, formData: FormData) {
   const input = parseProduct(formData);
   if (await slugTakenByOther(input, id)) redirect(`/admin/products/${id}?error=slug-taken`);
   await updateProduct(id, input);
-  revalidatePath("/");
-  revalidatePath(`/admin/products/${id}`);
-  redirect("/admin/products");
+  refreshProductPages();
+  redirect(`/admin/products/${id}?saved=1`);
 }
 
 function productId(formData: FormData): number {
@@ -106,7 +112,7 @@ export async function deleteProductAction(formData: FormData) {
   // Requests keep a link to their product, so a product with requests cannot be deleted.
   if ((await countRequestsFor(id)) > 0) redirect("/admin/products?error=has-requests");
   await deleteProduct(id);
-  revalidatePath("/");
+  refreshProductPages();
   redirect("/admin/products");
 }
 
@@ -114,6 +120,5 @@ export async function moveProductAction(formData: FormData) {
   await requireAdmin();
   const direction = formData.get("direction") === "up" ? "up" : "down";
   await moveProduct(productId(formData), direction);
-  revalidatePath("/");
-  revalidatePath("/admin/products");
+  refreshProductPages();
 }

@@ -40,6 +40,12 @@ export async function listRequests(): Promise<CustomRequest[]> {
   return (await sql.query(`${SELECT_REQUEST} order by r.created_at desc limit 300`)) as CustomRequest[];
 }
 
+export async function countNewRequests(): Promise<number> {
+  const sql = db();
+  const rows = await sql`select count(*)::int as n from requests where status = 'new'`;
+  return Number(rows[0]?.n ?? 0);
+}
+
 export async function setRequestStatus(id: string, status: Status): Promise<void> {
   const sql = db();
   await sql`update requests set status = ${status}, updated_at = now() where id = ${id}`;

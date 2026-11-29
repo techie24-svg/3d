@@ -1,8 +1,10 @@
-import { whatsappUrl } from "@/lib/catalog";
+import { getStorefront, whatsappNumber } from "@/lib/settings";
 
-export function WhatsAppFab() {
-  const href = whatsappUrl("Hi CustomPrint, I'd like help choosing a gift.");
-  if (!href) return null;
+export async function WhatsAppFab() {
+  const storefront = await getStorefront();
+  const number = whatsappNumber(storefront);
+  if (!number) return null;
+  const href = `https://wa.me/${number}?text=${encodeURIComponent(storefront.contact.greeting)}`;
 
   return (
     <a

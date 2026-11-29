@@ -1,15 +1,17 @@
 import Link from "next/link";
+import { listShopCategories } from "@/lib/categories";
 
-const NAV = [
-  { href: "/shop", label: "All gifts" },
-  { href: "/shop?category=Keychains", label: "Keychains" },
-  { href: "/shop?category=Lamps+%26+Frames", label: "Lamps & Frames" },
-  { href: "/shop?category=Desk+%26+Decor", label: "Desk & Decor" },
-  { href: "/idea", label: "Write your idea" },
-  { href: "/#how", label: "How it works" },
-];
+type NavItem = { href: string; label: string };
 
-export function SiteHeader() {
+export async function SiteHeader() {
+  const categories = await listShopCategories();
+  const nav: NavItem[] = [
+    { href: "/shop", label: "All gifts" },
+    ...categories.map((c) => ({ href: `/shop?category=${encodeURIComponent(c.name)}`, label: c.name })),
+    { href: "/idea", label: "Write your idea" },
+    { href: "/#how", label: "How it works" },
+  ];
+
   return (
     <header className="sticky top-0 z-40 border-b border-ink/5 bg-white/90 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center gap-4 px-5 py-3">
@@ -40,7 +42,7 @@ export function SiteHeader() {
 
       <nav className="border-t border-ink/5">
         <ul className="no-scrollbar mx-auto flex max-w-6xl gap-1 overflow-x-auto px-3 py-2 text-sm font-medium">
-          {NAV.map((item) => (
+          {nav.map((item) => (
             <li key={item.href}>
               <Link
                 href={item.href}

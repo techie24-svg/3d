@@ -1,5 +1,5 @@
-import { AdminNav } from "@/components/AdminNav";
 import { requireAdmin } from "@/lib/admin";
+import { listCategories } from "@/lib/categories";
 import { listProductPhotos } from "@/lib/photos";
 import { getProductById } from "@/lib/products";
 import type { Product } from "@/lib/types";
@@ -21,18 +21,22 @@ export default async function NewProductPage({
   const copy: Product | undefined = source
     ? { ...source, slug: `${source.slug}-copy`, name: `${source.name} (copy)`, active: false }
     : undefined;
-  const library = await listProductPhotos();
+  const [library, categories] = await Promise.all([listProductPhotos(), listCategories()]);
 
   return (
-    <div className="mx-auto max-w-3xl px-5 py-10">
-      <AdminNav />
-      <h1 className="text-2xl font-bold">{copy ? `Duplicate of ${source?.name}` : "New product"}</h1>
+    <div>
+      <h2 className="mb-4 font-display text-2xl font-semibold">
+        {source ? `Duplicate of ${source.name}` : "New product"}
+      </h2>
       <ProductForm
+        // A new key resets the form state when switching between "new" and "duplicate".
+        key={source?.id ?? "new"}
         product={copy}
         action={createProductAction}
         library={library}
+        categories={categories}
         submitLabel={copy ? "Create copy" : "Create product"}
-        notice={errorMessage(error)}
+        error={errorMessage(error)}
       />
     </div>
   );

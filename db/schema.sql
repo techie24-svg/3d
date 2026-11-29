@@ -35,3 +35,31 @@ create table if not exists requests (
 alter table requests alter column product_id drop not null;
 
 create index if not exists requests_created_idx on requests (created_at desc);
+
+create table if not exists categories (
+  id serial primary key,
+  name text unique not null,
+  emoji text not null default '🎁',
+  tagline text not null default '',
+  sort_order integer not null default 0
+);
+
+insert into categories (name, emoji, sort_order)
+select c.category,
+       case
+         when lower(c.category) like '%key%' then '🔑'
+         when lower(c.category) like '%lamp%' or lower(c.category) like '%frame%' then '💡'
+         when lower(c.category) like '%decor%' or lower(c.category) like '%desk%' then '🏠'
+         when lower(c.category) like '%award%' or lower(c.category) like '%corporate%' then '🏆'
+         when lower(c.category) like '%kitchen%' or lower(c.category) like '%cookie%' then '🍪'
+         else '🎁'
+       end,
+       row_number() over (order by c.first_id)
+from (select category, min(id) as first_id from products group by category) c
+on conflict (name) do nothing;
+
+create table if not exists site_settings (
+  key text primary key,
+  value jsonb not null,
+  updated_at timestamptz not null default now()
+);
