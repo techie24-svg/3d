@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { ProductCard } from "@/components/ProductCard";
 import { listCategories, shopperCategories } from "@/lib/categories";
+import { AUDIENCES, AUDIENCE_KEYS } from "@/lib/catalog";
 import { listActiveProducts } from "@/lib/products";
 
 export const dynamic = "force-dynamic";
 
-type ShopSearchParams = { q?: string; category?: string; min?: string; max?: string };
+type ShopSearchParams = { q?: string; category?: string; min?: string; max?: string; for?: string };
 
 function toNumber(value: string | undefined): number | undefined {
   if (!value) return undefined;
@@ -20,12 +21,15 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
   const q = params.q?.trim().toLowerCase() ?? "";
   const min = toNumber(params.min);
   const max = toNumber(params.max);
+  const who = AUDIENCE_KEYS.includes(params.for ?? "") ? params.for : undefined;
   const categories = shopperCategories(categoryRows, all).map((c) => c.name);
 
   const products = all.filter((p) => {
     if (params.category && p.category !== params.category) return false;
     if (min !== undefined && p.base_price_inr < min) return false;
     if (max !== undefined && p.base_price_inr > max) return false;
+    // Products with no audience suit everyone, the same rule the homepage gift finder uses.
+    if (who && p.audiences.length > 0 && !p.audiences.includes(who)) return false;
     if (q && !`${p.name} ${p.category} ${p.description}`.toLowerCase().includes(q)) return false;
     return true;
   });
@@ -45,7 +49,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
       {tagline && <p className="mt-2 text-ink/60">{tagline}</p>}
 
       <div className="no-scrollbar mt-6 flex gap-2 overflow-x-auto pb-2">
-        <Chip href="/shop" active={!params.category && !q && min === undefined && max === undefined}>
+        <Chip href="/shop" active={!params.category && !q && min === undefined && max === undefined && !who}>
           All
         </Chip>
         {categories.map((c) => (
@@ -63,6 +67,15 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
         <Chip href="/shop?min=500" active={min === 500 && max === undefined}>
           ₹500+
         </Chip>
+      </div>
+
+      <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto pb-2">
+        <span className="shrink-0 self-center pr-1 text-sm font-semibold text-ink/50">For</span>
+        {AUDIENCES.map((a) => (
+          <Chip key={a.key} href={`/shop?for=${a.key}`} active={who === a.key}>
+            {a.label}
+          </Chip>
+        ))}
       </div>
 
       {products.length === 0 ? (
