@@ -1,5 +1,6 @@
 // Creates tables and seeds placeholder products in Neon.
 // Usage: npm run db:init  (reads DATABASE_URL from .env.local)
+// Pass --schema-only to apply just db/schema.sql. The seed overwrites catalogue fields, so use that for migrations.
 import { readFileSync } from "node:fs";
 import { neon } from "@neondatabase/serverless";
 
@@ -18,7 +19,10 @@ function statements(file) {
     .filter((s) => s.length > 0);
 }
 
-for (const file of ["db/schema.sql", "db/seed.sql"]) {
+const schemaOnly = process.argv.includes("--schema-only");
+const files = schemaOnly ? ["db/schema.sql"] : ["db/schema.sql", "db/seed.sql"];
+
+for (const file of files) {
   for (const statement of statements(file)) {
     await sql.query(statement);
   }

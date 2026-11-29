@@ -4,7 +4,15 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/admin";
 import { AUDIENCE_KEYS } from "@/lib/catalog";
-import { insertProduct, updateProduct, type ProductInput } from "@/lib/products";
+import {
+  countRequestsFor,
+  deleteProduct,
+  getProductBySlug,
+  insertProduct,
+  moveProduct,
+  updateProduct,
+  type ProductInput,
+} from "@/lib/products";
 import { SHAPES, type Shape, type Zone } from "@/lib/types";
 
 function text(formData: FormData, key: string): string {
@@ -61,17 +69,51 @@ function parseProduct(formData: FormData): ProductInput {
   };
 }
 
+// Slugs are the product's URL, so two products cannot share one.
+async function slugTakenByOther(input: ProductInput, id?: number): Promise<boolean> {
+  const existing = await getProductBySlug(input.slug);
+  return Boolean(existing && existing.id !== id);
+}
+
 export async function createProductAction(formData: FormData) {
   await requireAdmin();
-  await insertProduct(parseProduct(formData));
+  const input = parseProduct(formData);
+  if (await slugTakenByOther(input)) redirect("/admin/products/new?error=slug-taken");
+  await insertProduct(input);
   revalidatePath("/");
   redirect("/admin/products");
 }
 
 export async function updateProductAction(id: number, formData: FormData) {
   await requireAdmin();
-  await updateProduct(id, parseProduct(formData));
+  const input = parseProduct(formData);
+  if (await slugTakenByOther(input, id)) redirect(`/admin/products/${id}?error=slug-taken`);
+  await updateProduct(id, input);
   revalidatePath("/");
   revalidatePath(`/admin/products/${id}`);
   redirect("/admin/products");
+}
+
+function productId(formData: FormData): number {
+  const id = Number(formData.get("id"));
+  if (!Number.isInteger(id) || id <= 0) throw new Error("Bad product id");
+  return id;
+}
+
+export async function deleteProductAction(formData: FormData) {
+  await requireAdmin();
+  const id = productId(formData);
+  // Requests keep a link to their product, so a product with requests cannot be deleted.
+  if ((await countRequestsFor(id)) > 0) redirect("/admin/products?error=has-requests");
+  await deleteProduct(id);
+  revalidatePath("/");
+  redirect("/admin/products");
+}
+
+export async function moveProductAction(formData: FormData) {
+  await requireAdmin();
+  const direction = formData.get("direction") === "up" ? "up" : "down";
+  await moveProduct(productId(formData), direction);
+  revalidatePath("/");
+  revalidatePath("/admin/products");
 }

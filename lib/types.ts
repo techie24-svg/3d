@@ -23,6 +23,7 @@ export type Product = {
   image_zone: Zone | null;
   allows_image: boolean;
   active: boolean;
+  sort_order: number;
 };
 
 export const STATUSES = [

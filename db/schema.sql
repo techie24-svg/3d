@@ -18,6 +18,7 @@ alter table products add column if not exists shape text not null default 'keych
 alter table products add column if not exists audiences text[] not null default '{}';
 alter table products add column if not exists badge text;
 alter table products add column if not exists cover_url text;
+alter table products add column if not exists sort_order integer not null default 0;
 
 create table if not exists requests (
   id text primary key,

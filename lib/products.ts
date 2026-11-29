@@ -26,15 +26,40 @@ function textArrayLiteral(items: string[]): string {
 export async function listActiveProducts(): Promise<Product[]> {
   const sql = db();
   const rows = await sql`
-    select * from products where active = true order by id
+    select * from products where active = true order by sort_order, id
   `;
   return rows as Product[];
 }
 
 export async function listAllProducts(): Promise<Product[]> {
   const sql = db();
-  const rows = await sql`select * from products order by category, name`;
+  const rows = await sql`select * from products order by sort_order, id`;
   return rows as Product[];
+}
+
+export async function countRequestsFor(id: number): Promise<number> {
+  const sql = db();
+  const rows = await sql`select count(*)::int as n from requests where product_id = ${id}`;
+  return Number(rows[0]?.n ?? 0);
+}
+
+export async function deleteProduct(id: number): Promise<void> {
+  const sql = db();
+  await sql`delete from products where id = ${id}`;
+}
+
+// Swaps the product with its neighbour in the list. Renumbers every row so the order stays unique.
+export async function moveProduct(id: number, direction: "up" | "down"): Promise<void> {
+  const ordered = await listAllProducts();
+  const index = ordered.findIndex((p) => p.id === id);
+  const target = direction === "up" ? index - 1 : index + 1;
+  if (index < 0 || target < 0 || target >= ordered.length) return;
+
+  [ordered[index], ordered[target]] = [ordered[target], ordered[index]];
+  const sql = db();
+  for (const [position, product] of ordered.entries()) {
+    await sql`update products set sort_order = ${position} where id = ${product.id}`;
+  }
 }
 
 export async function getProductBySlug(slug: string): Promise<Product | null> {

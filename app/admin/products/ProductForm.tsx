@@ -1,5 +1,7 @@
 import { AUDIENCES } from "@/lib/catalog";
+import type { LibraryPhoto } from "@/lib/photos";
 import { SHAPES, type Product, type Zone } from "@/lib/types";
+import { PhotoField } from "./PhotoField";
 
 const DEFAULT_TEXT_ZONE: Zone = { x: 12, y: 38, w: 76, h: 24 };
 const DEFAULT_IMAGE_ZONE: Zone = { x: 24, y: 23, w: 52, h: 44 };
@@ -7,14 +9,18 @@ const DEFAULT_IMAGE_ZONE: Zone = { x: 24, y: 23, w: 52, h: 44 };
 type ProductFormProps = {
   product?: Product;
   action: (formData: FormData) => Promise<void>;
+  library: LibraryPhoto[];
+  submitLabel: string;
+  notice?: string;
 };
 
-export function ProductForm({ product, action }: ProductFormProps) {
+export function ProductForm({ product, action, library, submitLabel, notice }: ProductFormProps) {
   const textZone = product?.text_zone ?? DEFAULT_TEXT_ZONE;
   const imageZone = product?.image_zone ?? DEFAULT_IMAGE_ZONE;
 
   return (
     <form action={action} className="mt-8 grid gap-5 rounded-2xl bg-white p-6 ring-1 ring-ink/10 sm:grid-cols-2">
+      {notice && <p className="rounded-2xl bg-rose/10 px-4 py-3 text-sm font-semibold text-rose sm:col-span-2">{notice}</p>}
       <Input label="Name" name="name" defaultValue={product?.name} required />
       <Input label="URL slug (e.g. name-keychain)" name="slug" defaultValue={product?.slug} required />
       <Input label="Category (groups products on the site)" name="category" defaultValue={product?.category ?? "Gifts"} />
@@ -36,7 +42,7 @@ export function ProductForm({ product, action }: ProductFormProps) {
           ))}
         </select>
       </label>
-      <Input label="Product photo URL (optional, replaces the drawn art on cards)" name="cover_url" defaultValue={product?.cover_url ?? ""} />
+      <PhotoField name="cover_url" defaultValue={product?.cover_url ?? ""} library={library} />
 
       <label className="block sm:col-span-2">
         <span className="block text-sm font-semibold">Description</span>
@@ -88,7 +94,7 @@ export function ProductForm({ product, action }: ProductFormProps) {
 
       <div className="sm:col-span-2">
         <button type="submit" className="rounded-full bg-ink px-6 py-3 font-semibold text-white">
-          {product ? "Save product" : "Create product"}
+          {submitLabel}
         </button>
       </div>
     </form>

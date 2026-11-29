@@ -19,10 +19,12 @@ export function adminToken(): string {
   return createHmac("sha256", password).update("cp-admin").digest("hex");
 }
 
-export async function requireAdmin(): Promise<void> {
+export async function isAdmin(): Promise<boolean> {
   const jar = await cookies();
   const value = jar.get(ADMIN_COOKIE)?.value;
-  if (!process.env.ADMIN_PASSWORD || !value || !safeEqual(value, adminToken())) {
-    redirect("/admin/login");
-  }
+  return Boolean(process.env.ADMIN_PASSWORD && value && safeEqual(value, adminToken()));
+}
+
+export async function requireAdmin(): Promise<void> {
+  if (!(await isAdmin())) redirect("/admin/login");
 }
